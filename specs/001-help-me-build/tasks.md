@@ -148,6 +148,7 @@
 - [ ] T093 [P] iOS app store deployment configuration in ios/
 - [ ] T094 [P] Android Play Store deployment configuration in android/
 - [ ] T095 [P] Performance benchmarking documentation in docs/performance.md
+- [ ] T096 [P] Create CLI utility for data export and session analysis in src/cli/DataExportCLI.ts
 
 ## Dependencies
 
@@ -225,6 +226,6 @@ Task: "Progress dashboard screen with charts in src/screens/ProgressScreen.tsx"
 - [x] Dependencies clearly documented
 - [x] Parallel execution examples provided
 
-**Total Tasks**: 95 tasks across 6 phases
-**Parallel Tasks**: 54 tasks marked [P] for concurrent execution
+**Total Tasks**: 96 tasks across 6 phases
+**Parallel Tasks**: 55 tasks marked [P] for concurrent execution
 **Estimated Timeline**: 3-4 weeks with parallel execution, 6-8 weeks sequential

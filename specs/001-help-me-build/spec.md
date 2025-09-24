@@ -53,8 +53,8 @@ A fitness enthusiast wants to track their physical activities across different e
 - **FR-014**: System MUST work on both iOS and Android platforms
 - **FR-015**: System MUST persist all session data locally with optional manual cloud backup functionality
 - **FR-016**: System MUST handle background execution during sessions without significant battery drain
-- **FR-018**: System MUST adapt GPS tracking frequency and UI refresh rates based on device capabilities and activity type (running vs. hiking vs. cycling)
-- **FR-017**: System MUST require explicit user confirmation to mark exercise sessions as complete and valid
+- **FR-017**: System MUST adapt GPS tracking frequency and UI refresh rates based on device capabilities and activity type (running vs. hiking vs. cycling)
+- **FR-018**: System MUST require explicit user confirmation to mark exercise sessions as complete and valid
 
 ### Key Entities
 - **Exercise Session**: A complete workout instance with start/end time, GPS track, segments, and associated metrics
