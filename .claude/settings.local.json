@@ -5,7 +5,10 @@
       "Bash(find:*)",
       "Bash(./.specify/scripts/bash/create-new-feature.sh:*)",
       "Bash(./.specify/scripts/bash/check-prerequisites.sh:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(./.specify/scripts/bash/setup-plan.sh:*)",
+      "Bash(mkdir:*)",
+      "Bash(./.specify/scripts/bash/update-agent-context.sh:*)"
     ],
     "deny": []
   }

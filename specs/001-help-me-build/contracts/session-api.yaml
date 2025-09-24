@@ -1,0 +1,387 @@
+openapi: 3.0.3
+info:
+  title: Exercise Session API
+  description: API contracts for exercise session management
+  version: 1.0.0
+
+paths:
+  /api/sessions:
+    post:
+      summary: Start new exercise session
+      operationId: startSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - activityType
+              properties:
+                activityType:
+                  type: string
+                  enum: [running, cycling, hiking, walking, custom]
+                rewardContentId:
+                  type: string
+                  format: uuid
+                plannedDuration:
+                  type: integer
+                  minimum: 60
+                plannedDistance:
+                  type: integer
+                  minimum: 100
+      responses:
+        '201':
+          description: Session started successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseSession'
+        '400':
+          description: Invalid request parameters
+        '409':
+          description: Active session already exists
+
+    get:
+      summary: Get user's exercise sessions
+      operationId: getSessions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, completed, cancelled]
+        - name: activityType
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExerciseSession'
+                  total:
+                    type: integer
+                  offset:
+                    type: integer
+                  limit:
+                    type: integer
+
+  /api/sessions/{sessionId}:
+    get:
+      summary: Get exercise session details
+      operationId: getSession
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Session details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseSession'
+        '404':
+          description: Session not found
+
+    patch:
+      summary: Update exercise session
+      operationId: updateSession
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [paused, completed, cancelled]
+                isValid:
+                  type: boolean
+                endTime:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Session updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseSession'
+        '400':
+          description: Invalid status transition
+        '404':
+          description: Session not found
+
+  /api/sessions/{sessionId}/segments:
+    post:
+      summary: Add segment to active session
+      operationId: addSegment
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - segmentType
+              properties:
+                segmentType:
+                  type: string
+                  enum: [timed, distance, open]
+                targetDuration:
+                  type: integer
+                  minimum: 30
+                targetDistance:
+                  type: integer
+                  minimum: 100
+      responses:
+        '201':
+          description: Segment added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSegment'
+        '400':
+          description: Invalid segment parameters
+        '409':
+          description: Session not active
+
+  /api/sessions/{sessionId}/gps:
+    post:
+      summary: Record GPS points for session
+      operationId: recordGPSPoints
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - points
+              properties:
+                points:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/GPSPointInput'
+      responses:
+        '201':
+          description: GPS points recorded successfully
+        '400':
+          description: Invalid GPS data
+        '409':
+          description: Session not active
+
+components:
+  schemas:
+    ExerciseSession:
+      type: object
+      required:
+        - id
+        - userId
+        - activityType
+        - startTime
+        - status
+        - isValid
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        activityType:
+          type: string
+          enum: [running, cycling, hiking, walking, custom]
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [active, paused, completed, cancelled]
+        isValid:
+          type: boolean
+        totalDistance:
+          type: number
+          minimum: 0
+        totalDuration:
+          type: integer
+          minimum: 0
+        averagePace:
+          type: number
+          minimum: 0
+        averageHeartRate:
+          type: integer
+          minimum: 0
+          nullable: true
+        maxHeartRate:
+          type: integer
+          minimum: 0
+          nullable: true
+        caloriesBurned:
+          type: integer
+          minimum: 0
+          nullable: true
+        steps:
+          type: integer
+          minimum: 0
+          nullable: true
+        segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSegment'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    SessionSegment:
+      type: object
+      required:
+        - id
+        - sessionId
+        - segmentIndex
+        - segmentType
+        - startTime
+        - isComplete
+      properties:
+        id:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        segmentIndex:
+          type: integer
+          minimum: 0
+        segmentType:
+          type: string
+          enum: [timed, distance, open]
+        targetDuration:
+          type: integer
+          minimum: 1
+          nullable: true
+        targetDistance:
+          type: number
+          minimum: 1
+          nullable: true
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+          nullable: true
+        isComplete:
+          type: boolean
+        distance:
+          type: number
+          minimum: 0
+        duration:
+          type: integer
+          minimum: 0
+        averagePace:
+          type: number
+          minimum: 0
+        averageHeartRate:
+          type: integer
+          minimum: 0
+          nullable: true
+        maxHeartRate:
+          type: integer
+          minimum: 0
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    GPSPointInput:
+      type: object
+      required:
+        - latitude
+        - longitude
+        - accuracy
+        - timestamp
+      properties:
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        altitude:
+          type: number
+          nullable: true
+        accuracy:
+          type: number
+          minimum: 0
+        speed:
+          type: number
+          minimum: 0
+          nullable: true
+        bearing:
+          type: number
+          minimum: 0
+          maximum: 359.999
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+        segmentId:
+          type: string
+          format: uuid
+          nullable: true

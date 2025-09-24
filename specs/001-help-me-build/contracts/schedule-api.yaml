@@ -1,0 +1,334 @@
+openapi: 3.0.3
+info:
+  title: Training Schedule API
+  description: API contracts for training schedule and reminder management
+  version: 1.0.0
+
+paths:
+  /api/schedules:
+    post:
+      summary: Create new training schedule
+      operationId: createSchedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - activityType
+                - scheduledDateTime
+                - reminders
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                activityType:
+                  type: string
+                  enum: [running, cycling, hiking, walking, custom]
+                scheduledDateTime:
+                  type: string
+                  format: date-time
+                plannedDuration:
+                  type: integer
+                  minimum: 300
+                  maximum: 28800
+                plannedDistance:
+                  type: number
+                  minimum: 0.1
+                  maximum: 200
+                notes:
+                  type: string
+                  maxLength: 500
+                reminders:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - offsetMinutes
+                      - message
+                    properties:
+                      offsetMinutes:
+                        type: integer
+                        minimum: -1440
+                        maximum: 1440
+                      message:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                  minItems: 1
+                  maxItems: 5
+      responses:
+        '201':
+          description: Schedule created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingSchedule'
+        '400':
+          description: Invalid schedule parameters
+
+    get:
+      summary: Get user's training schedules
+      operationId: getSchedules
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [scheduled, started, completed, missed, cancelled]
+        - name: activityType
+          in: query
+          schema:
+            type: string
+        - name: fromDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: toDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of training schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrainingSchedule'
+
+  /api/schedules/{scheduleId}:
+    get:
+      summary: Get training schedule details
+      operationId: getSchedule
+      parameters:
+        - name: scheduleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Schedule details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingSchedule'
+        '404':
+          description: Schedule not found
+
+    patch:
+      summary: Update training schedule
+      operationId: updateSchedule
+      parameters:
+        - name: scheduleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                scheduledDateTime:
+                  type: string
+                  format: date-time
+                plannedDuration:
+                  type: integer
+                  minimum: 300
+                plannedDistance:
+                  type: number
+                  minimum: 0.1
+                notes:
+                  type: string
+                  maxLength: 500
+                status:
+                  type: string
+                  enum: [started, completed, missed, cancelled]
+                actualSessionId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Schedule updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingSchedule'
+        '400':
+          description: Invalid status transition
+        '404':
+          description: Schedule not found
+
+    delete:
+      summary: Delete training schedule
+      operationId: deleteSchedule
+      parameters:
+        - name: scheduleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Schedule deleted successfully
+        '404':
+          description: Schedule not found
+
+  /api/schedules/{scheduleId}/reminders:
+    patch:
+      summary: Update schedule reminders
+      operationId: updateReminders
+      parameters:
+        - name: scheduleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reminders
+              properties:
+                reminders:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - offsetMinutes
+                      - message
+                    properties:
+                      offsetMinutes:
+                        type: integer
+                        minimum: -1440
+                        maximum: 1440
+                      message:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                  minItems: 1
+                  maxItems: 5
+      responses:
+        '200':
+          description: Reminders updated successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ScheduleReminder'
+        '400':
+          description: Invalid reminder configuration
+        '404':
+          description: Schedule not found
+
+components:
+  schemas:
+    TrainingSchedule:
+      type: object
+      required:
+        - id
+        - userId
+        - title
+        - activityType
+        - scheduledDateTime
+        - status
+        - reminders
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        activityType:
+          type: string
+          enum: [running, cycling, hiking, walking, custom]
+        scheduledDateTime:
+          type: string
+          format: date-time
+        plannedDuration:
+          type: integer
+          minimum: 0
+          nullable: true
+        plannedDistance:
+          type: number
+          minimum: 0
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        reminders:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleReminder'
+        status:
+          type: string
+          enum: [scheduled, started, completed, missed, cancelled]
+        actualSessionId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ScheduleReminder:
+      type: object
+      required:
+        - id
+        - scheduleId
+        - reminderTime
+        - offsetMinutes
+        - message
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        scheduleId:
+          type: string
+          format: uuid
+        reminderTime:
+          type: string
+          format: date-time
+        offsetMinutes:
+          type: integer
+        message:
+          type: string
+        status:
+          type: string
+          enum: [pending, sent, cancelled]
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time

@@ -1,0 +1,293 @@
+openapi: 3.0.3
+info:
+  title: Fitness Goals API
+  description: API contracts for fitness goal management and progress tracking
+  version: 1.0.0
+
+paths:
+  /api/goals:
+    post:
+      summary: Create new fitness goal
+      operationId: createGoal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - goalType
+                - targetValue
+                - targetUnit
+                - timeframe
+                - relatedActivityTypes
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                description:
+                  type: string
+                  maxLength: 500
+                goalType:
+                  type: string
+                  enum: [distance, time, frequency, pace, custom]
+                targetValue:
+                  type: number
+                  minimum: 0.01
+                targetUnit:
+                  type: string
+                  enum: [km, miles, minutes, hours, sessions/week, sessions/month, min/km, min/mile]
+                timeframe:
+                  type: string
+                  enum: [daily, weekly, monthly, yearly, absolute]
+                targetDate:
+                  type: string
+                  format: date
+                relatedActivityTypes:
+                  type: array
+                  items:
+                    type: string
+                    enum: [running, cycling, hiking, walking, custom]
+                  minItems: 1
+      responses:
+        '201':
+          description: Goal created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FitnessGoal'
+        '400':
+          description: Invalid goal parameters
+
+    get:
+      summary: Get user's fitness goals
+      operationId: getGoals
+      parameters:
+        - name: isActive
+          in: query
+          schema:
+            type: boolean
+        - name: isAchieved
+          in: query
+          schema:
+            type: boolean
+        - name: goalType
+          in: query
+          schema:
+            type: string
+            enum: [distance, time, frequency, pace, custom]
+      responses:
+        '200':
+          description: List of fitness goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FitnessGoal'
+
+  /api/goals/{goalId}:
+    get:
+      summary: Get fitness goal details
+      operationId: getGoal
+      parameters:
+        - name: goalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Goal details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FitnessGoal'
+        '404':
+          description: Goal not found
+
+    patch:
+      summary: Update fitness goal
+      operationId: updateGoal
+      parameters:
+        - name: goalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                description:
+                  type: string
+                  maxLength: 500
+                targetValue:
+                  type: number
+                  minimum: 0.01
+                targetDate:
+                  type: string
+                  format: date
+                isActive:
+                  type: boolean
+      responses:
+        '200':
+          description: Goal updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FitnessGoal'
+        '400':
+          description: Invalid update parameters
+        '404':
+          description: Goal not found
+
+    delete:
+      summary: Delete fitness goal
+      operationId: deleteGoal
+      parameters:
+        - name: goalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Goal deleted successfully
+        '404':
+          description: Goal not found
+
+  /api/goals/{goalId}/progress:
+    get:
+      summary: Get goal progress data
+      operationId: getGoalProgress
+      parameters:
+        - name: goalId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [week, month, quarter, year]
+            default: month
+      responses:
+        '200':
+          description: Goal progress data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentValue:
+                    type: number
+                  targetValue:
+                    type: number
+                  progressPercentage:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                  isAchieved:
+                    type: boolean
+                  progressHistory:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date:
+                          type: string
+                          format: date
+                        value:
+                          type: number
+                        contributingSessions:
+                          type: array
+                          items:
+                            type: string
+                            format: uuid
+        '404':
+          description: Goal not found
+
+components:
+  schemas:
+    FitnessGoal:
+      type: object
+      required:
+        - id
+        - userId
+        - title
+        - goalType
+        - targetValue
+        - targetUnit
+        - timeframe
+        - currentValue
+        - progressPercentage
+        - startDate
+        - isActive
+        - isAchieved
+        - relatedActivityTypes
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        goalType:
+          type: string
+          enum: [distance, time, frequency, pace, custom]
+        targetValue:
+          type: number
+          minimum: 0
+        targetUnit:
+          type: string
+        timeframe:
+          type: string
+          enum: [daily, weekly, monthly, yearly, absolute]
+        currentValue:
+          type: number
+          minimum: 0
+        progressPercentage:
+          type: number
+          minimum: 0
+          maximum: 100
+        startDate:
+          type: string
+          format: date
+        targetDate:
+          type: string
+          format: date
+          nullable: true
+        isActive:
+          type: boolean
+        isAchieved:
+          type: boolean
+        relatedActivityTypes:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
