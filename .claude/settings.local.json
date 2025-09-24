@@ -8,7 +8,9 @@
       "Bash(git add:*)",
       "Bash(./.specify/scripts/bash/setup-plan.sh:*)",
       "Bash(mkdir:*)",
-      "Bash(./.specify/scripts/bash/update-agent-context.sh:*)"
+      "Bash(./.specify/scripts/bash/update-agent-context.sh:*)",
+      "Bash(gh:*)",
+      "Bash(git push:*)"
     ],
     "deny": []
   }
